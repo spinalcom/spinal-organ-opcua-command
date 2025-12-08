@@ -29,6 +29,7 @@ export declare class SpinalGraphUtils {
     }>;
     getBmsEndpointNode(startNode: SpinalNode, context: SpinalContext): Promise<TModels[]>;
     getZoneModeFonctionnement(startNode: SpinalNode, context: SpinalContext): Promise<TModels[]>;
+    findInContextAnCreateAttribute(context: SpinalContext, startNode: SpinalNode, condition: (node: SpinalNode) => boolean, createControlValueAttibut?: boolean): Promise<SpinalNode[]>;
     getEndpointDataInMap(node: SpinalNode): Promise<IEndpointData | undefined>;
     addEndpointsToMap(node: SpinalNode): Promise<IEndpointData>;
     getEndpointData(endpointNode: SpinalNode): Promise<{

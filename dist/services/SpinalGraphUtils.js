@@ -60,24 +60,25 @@ class SpinalGraphUtils {
     }
     getBmsEndpointNode(startNode, context) {
         return __awaiter(this, void 0, void 0, function* () {
-            const nodes = yield startNode.findInContext(context, (node) => node.getType().get() === spinal_model_bmsnetwork_1.SpinalBmsEndpoint.nodeTypeName);
+            const nodes = yield this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === spinal_model_bmsnetwork_1.SpinalBmsEndpoint.nodeTypeName, true);
             return nodes.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
         });
     }
     // public async getZoneModeFonctionnement(startNode: SpinalNode, context: SpinalContext): Promise<(TModels & { zone: SpinalNode })[]> {
     getZoneModeFonctionnement(startNode, context) {
         return __awaiter(this, void 0, void 0, function* () {
-            const modeF = yield startNode.findInContext(context, (node) => node.getType().get() === spinal_model_bmsnetwork_1.SpinalBmsEndpoint.nodeTypeName);
+            const modeF = yield this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === spinal_model_bmsnetwork_1.SpinalBmsEndpoint.nodeTypeName, true);
             return modeF.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
-            // const zones = await startNode.findInContext(context, (node) => /^Zone/i.test(node.getName().get()));
-            // return zones.reduce(async (listProm, zone) => {
-            //     const list = await listProm;
-            //     const children = await zone.getChildren([SpinalBmsEndpointGroup.relationName, SpinalBmsEndpoint.relationName]);
-            //     const modeF = children.find(el => el.getName().get() === "Mode de fonctionnement");
-            //     if (modeF) list.push({ directModificationDate: modeF.info.directModificationDate, node: modeF, zone });
-            //     return listProm;
-            // }, Promise.resolve([]))
         });
+    }
+    findInContextAnCreateAttribute(context, startNode, condition, createControlValueAttibut = false) {
+        return startNode.findInContextAsyncPredicate(context, (node) => __awaiter(this, void 0, void 0, function* () {
+            if (condition(node)) {
+                if (createControlValueAttibut)
+                    yield this._getEndpointControlValue(node);
+                return true;
+            }
+        }));
     }
     getEndpointDataInMap(node) {
         return __awaiter(this, void 0, void 0, function* () {

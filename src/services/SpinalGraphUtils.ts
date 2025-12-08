@@ -80,7 +80,7 @@ export class SpinalGraphUtils {
 
 
     public async getBmsEndpointNode(startNode: SpinalNode, context: SpinalContext): Promise<TModels[]> {
-        const nodes = await startNode.findInContext(context, (node) => node.getType().get() === SpinalBmsEndpoint.nodeTypeName);
+        const nodes = await this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === SpinalBmsEndpoint.nodeTypeName, true);
 
         return nodes.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
     }
@@ -88,24 +88,25 @@ export class SpinalGraphUtils {
     // public async getZoneModeFonctionnement(startNode: SpinalNode, context: SpinalContext): Promise<(TModels & { zone: SpinalNode })[]> {
     public async getZoneModeFonctionnement(startNode: SpinalNode, context: SpinalContext): Promise<TModels[]> {
 
-        const modeF = await startNode.findInContext(context, (node) => node.getType().get() === SpinalBmsEndpoint.nodeTypeName);
+        const modeF = await this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === SpinalBmsEndpoint.nodeTypeName, true);
 
         return modeF.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
-        // const zones = await startNode.findInContext(context, (node) => /^Zone/i.test(node.getName().get()));
-        // return zones.reduce(async (listProm, zone) => {
-        //     const list = await listProm;
-        //     const children = await zone.getChildren([SpinalBmsEndpointGroup.relationName, SpinalBmsEndpoint.relationName]);
-        //     const modeF = children.find(el => el.getName().get() === "Mode de fonctionnement");
 
-        //     if (modeF) list.push({ directModificationDate: modeF.info.directModificationDate, node: modeF, zone });
-        //     return listProm;
-        // }, Promise.resolve([]))
+    }
+
+    public findInContextAnCreateAttribute(context: SpinalContext, startNode: SpinalNode, condition: (node: SpinalNode) => boolean, createControlValueAttibut: boolean = false): Promise<SpinalNode[]> {
+        return startNode.findInContextAsyncPredicate(context, async (node) => {
+            if (condition(node)) {
+                if (createControlValueAttibut) await this._getEndpointControlValue(node);
+                return true;
+            }
+        });
     }
 
     public async getEndpointDataInMap(node: SpinalNode): Promise<IEndpointData | undefined> {
         const id = node.getId().get();
         const data = this._isInitialized[id];
-        if(data) return data;
+        if (data) return data;
 
         return this.addEndpointsToMap(node);
     }
