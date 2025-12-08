@@ -107,7 +107,9 @@ export async function getOrCreateAttribute(node: SpinalNode, attributeCategory: 
     const [attribute] = await attributeService.getAttributesByCategory(node, attributeCategory, attributeName)
     if (attribute) return attribute;
 
-    return attributeService.addAttributeByCategoryName(node, attributeCategory, attributeName, attributeValue);
+    const category = await attributeService.addCategoryAttribute(node, attributeCategory);
+
+    return attributeService.addAttributeByCategory(node, category, attributeName, attributeValue);
 }
 
 export async function addAEndpointsToMap(nodes: SpinalNode | SpinalNode[]): Promise<IEndpointData[]> {

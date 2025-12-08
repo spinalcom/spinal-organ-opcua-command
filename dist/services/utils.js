@@ -106,7 +106,8 @@ function getOrCreateAttribute(node_1, attributeCategory_1, attributeName_1) {
         const [attribute] = yield spinal_env_viewer_plugin_documentation_service_1.attributeService.getAttributesByCategory(node, attributeCategory, attributeName);
         if (attribute)
             return attribute;
-        return spinal_env_viewer_plugin_documentation_service_1.attributeService.addAttributeByCategoryName(node, attributeCategory, attributeName, attributeValue);
+        const category = yield spinal_env_viewer_plugin_documentation_service_1.attributeService.addCategoryAttribute(node, attributeCategory);
+        return spinal_env_viewer_plugin_documentation_service_1.attributeService.addAttributeByCategory(node, category, attributeName, attributeValue);
     });
 }
 function addAEndpointsToMap(nodes) {

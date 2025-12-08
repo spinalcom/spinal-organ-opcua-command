@@ -169,7 +169,9 @@ class OPCUAService extends events_1.EventEmitter {
                     if (statusCode.isGoodish())
                         isGood = true;
                 }
-                return node_opcua_1.StatusCodes;
+                if (!isGood)
+                    throw new Error("Invalid value or data type for node");
+                return statusCode;
                 // const _value = this._parseValue(valueRank, arrayDimension, dataType, value);
                 // console.log("Value in writeNode() => ", _value);
                 // const writeValue = new WriteValue({
@@ -182,7 +184,8 @@ class OPCUAService extends events_1.EventEmitter {
             }
             catch (error) {
                 console.log("error writing value", error);
-                return node_opcua_1.StatusCodes.BadInternalError;
+                // return StatusCodes.BadInternalError;
+                throw error;
             }
         });
     }
