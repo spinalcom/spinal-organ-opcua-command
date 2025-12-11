@@ -1,15 +1,11 @@
-import env_data from "./services/env";
-import { spinalCore, FileSystem } from "spinal-core-connectorjs_type"
-import SpinalUtils from "./services/SpinalGraphUtils";
-import { addAEndpointsToMap, bindEndpoints, getBmsEndpointsNodes, getStartNodes, init } from "./services/utils";
-import { setWarningLogger,  }  from "node-opcua-debug"
+import { FileSystem } from "spinal-core-connectorjs_type"
+import { bindEndpoints, getBmsEndpointsNodes, getStartNodes, init } from "./services/utils";
+
 
 FileSystem.onConnectionError = (code: number) => {
     console.log("redemarrage");
     process.exit(code); // kill le process;
 }
-
-
 
 
 (async function () {
@@ -24,9 +20,10 @@ FileSystem.onConnectionError = (code: number) => {
         console.log(groupDaliNodes.length, "nodes 'group Dali(s)' found");
         console.log(modeFonctionnementNodes.length, "nodes 'mode fonctionnement(s)' found");
 
-        // console.log("initiate endpoints and add them to map...");
-        // const allNodes = groupDaliNodes.concat(modeFonctionnementNodes).map((el) => el.node);
-        // await addAEndpointsToMap(allNodes);
+        if (groupDaliNodes.length === 0 && modeFonctionnementNodes.length === 0) {
+            throw new Error(`No BMS Endpoint nodes found. Please check your context/category/group names in the config.`);
+        }
+
         console.log("Endpoint initilized");
 
         console.log("binding endpoints...")

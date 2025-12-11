@@ -37,29 +37,35 @@ class SpinalGraphUtils {
     }
     getStartNode(contextName, categoryName, groupName) {
         return __awaiter(this, void 0, void 0, function* () {
-            const context = yield this.graph.getContext(contextName);
-            if (!context)
-                throw new Error(`No context found for "${contextName}"`);
-            // this.context = context;
-            let group = null;
-            let category = null;
-            if (groupName && !categoryName)
-                throw new Error(`"COMMAND_CATEGORY_NAME" is mandatory, when "COMMAND_GROUP_NAME" is specified`);
-            if (categoryName) {
-                category = yield this._getCategoryByName(context, categoryName);
-                if (!category)
-                    throw new Error(`no category found for "${categoryName}"`);
+            try {
+                const context = yield this.graph.getContext(contextName);
+                if (!context)
+                    throw new Error(`No context found for "${contextName}"`);
+                let group = null;
+                let category = null;
+                if (groupName && !categoryName)
+                    throw new Error(`"COMMAND_CATEGORY_NAME" is mandatory, when "COMMAND_GROUP_NAME" is specified`);
+                if (categoryName) {
+                    category = yield this._getCategoryByName(context, categoryName);
+                    if (!category)
+                        throw new Error(`no category found for "${categoryName}"`);
+                }
+                if (groupName && category) {
+                    group = yield this._getGroupByName(context, category, groupName);
+                    if (!group)
+                        throw new Error(`no group found for "${groupName}"`);
+                }
+                return { context, startNode: group || category || context };
             }
-            if (groupName && category) {
-                group = yield this._getGroupByName(context, category, groupName);
-                if (!group)
-                    throw new Error(`no group found for "${groupName}"`);
+            catch (error) {
+                return { context: null, startNode: null };
             }
-            return { context, startNode: group || category || context };
         });
     }
     getBmsEndpointNode(startNode, context) {
         return __awaiter(this, void 0, void 0, function* () {
+            if (!context || !startNode)
+                return [];
             const nodes = yield this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === spinal_model_bmsnetwork_1.SpinalBmsEndpoint.nodeTypeName, true);
             return nodes.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
         });
@@ -67,6 +73,8 @@ class SpinalGraphUtils {
     // public async getZoneModeFonctionnement(startNode: SpinalNode, context: SpinalContext): Promise<(TModels & { zone: SpinalNode })[]> {
     getZoneModeFonctionnement(startNode, context) {
         return __awaiter(this, void 0, void 0, function* () {
+            if (!context || !startNode)
+                return [];
             const modeF = yield this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === spinal_model_bmsnetwork_1.SpinalBmsEndpoint.nodeTypeName, true);
             return modeF.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
         });

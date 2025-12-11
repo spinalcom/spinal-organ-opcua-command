@@ -54,33 +54,41 @@ export class SpinalGraphUtils {
     }
 
     public async getStartNode(contextName: string, categoryName?: string, groupName?: string): Promise<{ context: SpinalContext, startNode: SpinalNode }> {
-        const context = await this.graph.getContext(contextName);
 
-        if (!context) throw new Error(`No context found for "${contextName}"`);
+        try {
+            const context = await this.graph.getContext(contextName);
 
-        // this.context = context;
+            if (!context) throw new Error(`No context found for "${contextName}"`);
 
-        let group = null;
-        let category = null;
 
-        if (groupName && !categoryName) throw new Error(`"COMMAND_CATEGORY_NAME" is mandatory, when "COMMAND_GROUP_NAME" is specified`);
+            let group = null;
+            let category = null;
 
-        if (categoryName) {
-            category = await this._getCategoryByName(context, categoryName);
-            if (!category) throw new Error(`no category found for "${categoryName}"`);
+            if (groupName && !categoryName) throw new Error(`"COMMAND_CATEGORY_NAME" is mandatory, when "COMMAND_GROUP_NAME" is specified`);
+
+            if (categoryName) {
+                category = await this._getCategoryByName(context, categoryName);
+                if (!category) throw new Error(`no category found for "${categoryName}"`);
+            }
+
+            if (groupName && category) {
+                group = await this._getGroupByName(context, category, groupName);
+                if (!group) throw new Error(`no group found for "${groupName}"`);
+            }
+
+
+            return { context, startNode: group || category || context };
+        } catch (error) {
+            return { context: null, startNode: null };
         }
 
-        if (groupName && category) {
-            group = await this._getGroupByName(context, category, groupName);
-            if (!group) throw new Error(`no group found for "${groupName}"`);
-        }
 
-
-        return { context, startNode: group || category || context };
     }
 
 
     public async getBmsEndpointNode(startNode: SpinalNode, context: SpinalContext): Promise<TModels[]> {
+        if (!context || !startNode) return [];
+
         const nodes = await this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === SpinalBmsEndpoint.nodeTypeName, true);
 
         return nodes.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
@@ -88,11 +96,11 @@ export class SpinalGraphUtils {
 
     // public async getZoneModeFonctionnement(startNode: SpinalNode, context: SpinalContext): Promise<(TModels & { zone: SpinalNode })[]> {
     public async getZoneModeFonctionnement(startNode: SpinalNode, context: SpinalContext): Promise<TModels[]> {
+        if (!context || !startNode) return [];
 
         const modeF = await this.findInContextAnCreateAttribute(context, startNode, (node) => node.getType().get() === SpinalBmsEndpoint.nodeTypeName, true);
 
         return modeF.map(el => ({ directModificationDate: el.info.directModificationDate, node: el }));
-
     }
 
     public findInContextAnCreateAttribute(context: SpinalContext, startNode: SpinalNode, condition: (node: SpinalNode) => boolean, createControlValueAttibut: boolean = false): Promise<SpinalNode[]> {
