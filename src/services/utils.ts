@@ -41,6 +41,7 @@ export async function init() {
 
 export async function getStartNodes(spinalUtils: SpinalGraphUtils) {
     const endpointStartNodeProm = spinalUtils.getStartNode(env_data.command_context_name, env_data.command_category_name, env_data.command_group_name);
+
     const zoneStartNodeProm = spinalUtils.getStartNode(env_data.zone_context_name, env_data.zone_category_name, env_data.zone_group_name);
 
     return Promise.all([zoneStartNodeProm, endpointStartNodeProm]);
@@ -70,6 +71,8 @@ export function bindEndpoints(groupDaliEndpoints: TModels[], modeFonctionnementE
 
 export async function _bindEndpointcallback(node: SpinalNode, isModeFonctionnement: boolean = false) {
 
+    const path = node.info?.path?.get().replace("/Objects", "");
+
     let initZoneAttribute = await getInitZoneAttribute(node, isModeFonctionnement); // call to create the attribute if not exist
 
     try {
@@ -79,7 +82,7 @@ export async function _bindEndpointcallback(node: SpinalNode, isModeFonctionneme
         // on first time, just set the flag to true and return
         // because the bind is executed on the initialization of the EndpointProcess
         if (itsFirstTime) {
-            console.log(`[${node._server_id}] - [${node.getName().get()}] - binded`);
+            console.log(`[${path}] - binded`);
             nodeBindedForTheFirstTime[node.getId().get()] = true;
             return; // avoid multiple call on the same node}
         }
@@ -87,10 +90,10 @@ export async function _bindEndpointcallback(node: SpinalNode, isModeFonctionneme
         await _sendUpdateRequest(node);
         if (initZoneAttribute) initZoneAttribute.value.set("1");
 
-        console.log(`[${node._server_id}] - [${node.getName().get()}] - updated successfully`);
+        console.log(`[${path}] - updated successfully`);
     } catch (error) {
         if (initZoneAttribute) initZoneAttribute.value.set("-1");
-        console.log(`[${node._server_id}] - [${node.getName().get()}] - failed, due to "${error.message}"`);
+        console.log(`[${path}] updating failed, due to "${error.message}"`);
     }
 }
 
@@ -143,6 +146,9 @@ export async function _sendUpdateRequest(node: SpinalNode): Promise<IEndpointDat
 
     const value = data.attribute.value.get();
 
+    console.log(`[${node.info.path.get().replace("/Objects", "")}] will change value to ${value}`);
+
+
     const url = getServerUrl(data.serverInfo);
 
     const opcuaService = new OPCUAService(url);
@@ -156,7 +162,7 @@ export async function _sendUpdateRequest(node: SpinalNode): Promise<IEndpointDat
         nodeId = data.node.info?.idNetwork?.get();
     }
 
-    // const nodeId: string = data.node.info?.idNetwork?.get();
+    node.info?.idNetwork?.set(nodeId); // update idNetwork with the correct nodeId;
 
     const res = await SpinalPilot.getInstance().sendUpdateRequest(url, { nodeId, value }); // send request to OPCUA Server
     data.element.currentValue.set(value); // change element value in graph

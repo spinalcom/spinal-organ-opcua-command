@@ -169,6 +169,7 @@ class OPCUAService extends events_1.EventEmitter {
                     if (statusCode.isGoodish())
                         isGood = true;
                 }
+                console.log("statusCode ==>", statusCode);
                 if (!isGood)
                     throw new Error("Invalid value or data type for node");
                 return statusCode;

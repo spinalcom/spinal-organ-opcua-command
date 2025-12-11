@@ -55,6 +55,7 @@ export class SpinalGraphUtils {
 
     public async getStartNode(contextName: string, categoryName?: string, groupName?: string): Promise<{ context: SpinalContext, startNode: SpinalNode }> {
         const context = await this.graph.getContext(contextName);
+
         if (!context) throw new Error(`No context found for "${contextName}"`);
 
         // this.context = context;

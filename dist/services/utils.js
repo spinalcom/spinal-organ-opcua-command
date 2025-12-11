@@ -71,25 +71,27 @@ function bindEndpoints(groupDaliEndpoints, modeFonctionnementEndpoints) {
 }
 function _bindEndpointcallback(node_1) {
     return __awaiter(this, arguments, void 0, function* (node, isModeFonctionnement = false) {
+        var _a, _b;
+        const path = (_b = (_a = node.info) === null || _a === void 0 ? void 0 : _a.path) === null || _b === void 0 ? void 0 : _b.get().replace("/Objects", "");
         let initZoneAttribute = yield getInitZoneAttribute(node, isModeFonctionnement); // call to create the attribute if not exist
         try {
             const itsFirstTime = !nodeBindedForTheFirstTime[node.getId().get()];
             // on first time, just set the flag to true and return
             // because the bind is executed on the initialization of the EndpointProcess
             if (itsFirstTime) {
-                console.log(`[${node._server_id}] - [${node.getName().get()}] - binded`);
+                console.log(`[${path}] - binded`);
                 nodeBindedForTheFirstTime[node.getId().get()] = true;
                 return; // avoid multiple call on the same node}
             }
             yield _sendUpdateRequest(node);
             if (initZoneAttribute)
                 initZoneAttribute.value.set("1");
-            console.log(`[${node._server_id}] - [${node.getName().get()}] - updated successfully`);
+            console.log(`[${path}] - updated successfully`);
         }
         catch (error) {
             if (initZoneAttribute)
                 initZoneAttribute.value.set("-1");
-            console.log(`[${node._server_id}] - [${node.getName().get()}] - failed, due to "${error.message}"`);
+            console.log(`[${path}] updating failed, due to "${error.message}"`);
         }
     });
 }
@@ -127,7 +129,7 @@ function addAEndpointsToMap(nodes) {
 // export async function _sendUpdateRequest(node: SpinalNode): Promise<{ first: boolean, data: IEndpointData }> {
 function _sendUpdateRequest(node) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b, _c, _d;
+        var _a, _b, _c, _d, _e, _f;
         const graphUtils = SpinalGraphUtils_1.default.getInstance();
         const id = node.getId().get();
         let data = yield graphUtils.getEndpointDataInMap(node);
@@ -138,6 +140,7 @@ function _sendUpdateRequest(node) {
         if (!data.serverInfo)
             throw `this node is not link to an opcua network context`;
         const value = data.attribute.value.get();
+        console.log(`[${node.info.path.get().replace("/Objects", "")}] will change value to ${value}`);
         const url = getServerUrl(data.serverInfo);
         const opcuaService = new OPCUAService_1.default(url);
         yield opcuaService.initialize();
@@ -147,7 +150,7 @@ function _sendUpdateRequest(node) {
             console.warn(`can't find nodeId for node ${data.node.getName().get()} with path ! it will try with old idNetwork`);
             nodeId = (_d = (_c = data.node.info) === null || _c === void 0 ? void 0 : _c.idNetwork) === null || _d === void 0 ? void 0 : _d.get();
         }
-        // const nodeId: string = data.node.info?.idNetwork?.get();
+        (_f = (_e = node.info) === null || _e === void 0 ? void 0 : _e.idNetwork) === null || _f === void 0 ? void 0 : _f.set(nodeId); // update idNetwork with the correct nodeId;
         const res = yield spinalPilot_1.default.getInstance().sendUpdateRequest(url, { nodeId, value }); // send request to OPCUA Server
         data.element.currentValue.set(value); // change element value in graph
         return data;
