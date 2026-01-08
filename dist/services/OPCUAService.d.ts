@@ -1,4 +1,4 @@
-import { UserIdentityInfo, NodeId, DataValue } from "node-opcua";
+import { OPCUAClient, UserIdentityInfo, NodeId, DataValue } from "node-opcua";
 import { EventEmitter } from "events";
 export declare class OPCUAService extends EventEmitter {
     private client?;
@@ -7,12 +7,14 @@ export declare class OPCUAService extends EventEmitter {
     private userIdentity;
     verbose: boolean;
     private endpointUrl;
+    private isReconnecting;
     constructor(url: string);
-    initialize(): Promise<void>;
+    checkAndRetablishConnection(): Promise<void>;
+    createClient(): Promise<OPCUAClient>;
     private _createSession;
     private _listenClientEvents;
     private _listenSessionEvent;
-    private _restartConnection;
+    private reconnect;
     createSubscription(): Promise<void>;
     connect(userIdentity?: UserIdentityInfo): Promise<void>;
     disconnect(): Promise<void>;

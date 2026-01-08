@@ -30,7 +30,7 @@ const env_1 = require("./env");
 const spinal_core_connectorjs_type_1 = require("spinal-core-connectorjs_type");
 const spinal_lib_organ_monitoring_1 = require("spinal-lib-organ-monitoring");
 const EndpointProcess_1 = require("./EndpointProcess");
-const OPCUAService_1 = require("./OPCUAService");
+const OPCUAFactory_1 = require("./OPCUAFactory");
 const nodeBindedForTheFirstTime = {};
 /////////////////////////////////////////////////////////////////////////
 //                             Nodes                                   //
@@ -142,16 +142,15 @@ function _sendUpdateRequest(node) {
         const value = data.attribute.value.get();
         console.log(`[${node.info.path.get().replace("/Objects", "")}] will change value to ${value}`);
         const url = getServerUrl(data.serverInfo);
-        const opcuaService = new OPCUAService_1.default(url);
-        yield opcuaService.initialize();
-        yield opcuaService.connect();
+        const opcuaService = OPCUAFactory_1.default.getOPCUAInstance(url);
+        yield opcuaService.checkAndRetablishConnection();
         let nodeId = yield opcuaService.getNodeIdByPath((_b = (_a = data.node.info) === null || _a === void 0 ? void 0 : _a.path) === null || _b === void 0 ? void 0 : _b.get());
         if (!nodeId) {
             console.warn(`can't find nodeId for node ${data.node.getName().get()} with path ! it will try with old idNetwork`);
             nodeId = (_d = (_c = data.node.info) === null || _c === void 0 ? void 0 : _c.idNetwork) === null || _d === void 0 ? void 0 : _d.get();
         }
         (_f = (_e = node.info) === null || _e === void 0 ? void 0 : _e.idNetwork) === null || _f === void 0 ? void 0 : _f.set(nodeId); // update idNetwork with the correct nodeId;
-        const res = yield spinalPilot_1.default.getInstance().sendUpdateRequest(url, { nodeId, value }); // send request to OPCUA Server
+        const res = yield spinalPilot_1.default.getInstance().sendUpdateRequest(url, { nodeId, value }, opcuaService); // send request to OPCUA Server
         data.element.currentValue.set(value); // change element value in graph
         return data;
         // return { first: false, data };

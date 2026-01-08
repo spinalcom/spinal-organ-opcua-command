@@ -6,7 +6,8 @@ import { SpinalAttribute } from "spinal-models-documentation";
 
 
 import env_data from "./env";
-import { getOrCreateAttribute } from "./utils";
+import { getOrCreateAttribute, getServerUrl } from "./utils";
+import OPCUAFactory from "./OPCUAFactory";
 
 
 
@@ -123,6 +124,10 @@ export class SpinalGraphUtils {
     public async addEndpointsToMap(node: SpinalNode): Promise<IEndpointData> {
         const id = node.getId().get();
         const { attribute, element, serverInfo } = await this.getEndpointData(node);
+
+        const url = getServerUrl(serverInfo);
+        await OPCUAFactory.prepareOPCUAInstance(url);
+
         this._isInitialized[id] = { node, attribute, element, serverInfo };
 
         return this._isInitialized[id];

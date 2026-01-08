@@ -2,6 +2,7 @@ import { SpinalOPCUAPilot, IRequest } from "spinal-model-opcua";
 import { IEndpointData } from "./SpinalGraphUtils";
 import { MessageSecurityMode, OPCUAClient, SecurityPolicy, UserIdentityInfo, UserTokenType } from "node-opcua";
 import OPCUAService from "./OPCUAService";
+import OPCUAFactory from "./OPCUAFactory";
 
 
 
@@ -20,18 +21,18 @@ export class SpinalPilot {
     }
 
 
-    public async sendUpdateRequest(url: string, data: { nodeId: string, value: any }) {
-        const opcuaService = new OPCUAService(url);
+    public async sendUpdateRequest(url: string, data: { nodeId: string, value: any }, opcuaService?: OPCUAService) {
         let err;
         try {
-            await opcuaService.initialize();
-            await opcuaService.connect();
+            if (!opcuaService) opcuaService = OPCUAFactory.getOPCUAInstance(url);
+
             await opcuaService.writeNode(data.nodeId, data.value);
         } catch (error) {
             err = error;
         }
 
-        await opcuaService.disconnect();
+        // Disconnect after operation
+        // await opcuaService.disconnect();
         if (err) throw err;
 
         return data;

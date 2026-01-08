@@ -9,6 +9,7 @@ import ConfigFile from "spinal-lib-organ-monitoring";
 import EndpointProcess, { TModels } from "./EndpointProcess";
 import { SpinalAttribute } from "spinal-models-documentation";
 import OPCUAService from "./OPCUAService";
+import OPCUAFactory from "./OPCUAFactory";
 
 
 type Consumedfunction<T> = () => Promise<T>;
@@ -151,9 +152,8 @@ export async function _sendUpdateRequest(node: SpinalNode): Promise<IEndpointDat
 
     const url = getServerUrl(data.serverInfo);
 
-    const opcuaService = new OPCUAService(url);
-    await opcuaService.initialize();
-    await opcuaService.connect();
+    const opcuaService = OPCUAFactory.getOPCUAInstance(url);
+    await opcuaService.checkAndRetablishConnection();
 
     let nodeId = await opcuaService.getNodeIdByPath(data.node.info?.path?.get());
 
@@ -164,7 +164,7 @@ export async function _sendUpdateRequest(node: SpinalNode): Promise<IEndpointDat
 
     node.info?.idNetwork?.set(nodeId); // update idNetwork with the correct nodeId;
 
-    const res = await SpinalPilot.getInstance().sendUpdateRequest(url, { nodeId, value }); // send request to OPCUA Server
+    const res = await SpinalPilot.getInstance().sendUpdateRequest(url, { nodeId, value }, opcuaService); // send request to OPCUA Server
     data.element.currentValue.set(value); // change element value in graph
 
     return data;

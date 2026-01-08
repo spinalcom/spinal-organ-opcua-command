@@ -23,35 +23,38 @@ class OPCUAService extends events_1.EventEmitter {
         this.userIdentity = { type: node_opcua_1.UserTokenType.Anonymous };
         this.verbose = false;
         this.endpointUrl = "";
-        this._restartConnection = () => __awaiter(this, void 0, void 0, function* () {
-            try {
-                yield this.client.disconnect();
-                yield this.client.connect(this.endpointUrl);
-            }
-            catch (error) {
-                console.log("OpcUa: restartConnection", error);
-            }
-        });
+        this.isReconnecting = false;
         this.endpointUrl = url;
     }
-    initialize() {
+    checkAndRetablishConnection() {
         return __awaiter(this, void 0, void 0, function* () {
-            const { certificateFile, clientCertificateManager, applicationUri, applicationName } = yield make_certificate_1.default;
-            this.client = node_opcua_1.OPCUAClient.create({
-                endpointMustExist: false,
-                securityMode,
-                securityPolicy,
-                defaultSecureTokenLifetime: 30 * 1000,
-                requestedSessionTimeout: 30 * 1000,
-                keepSessionAlive: true,
-                transportTimeout: 60 * 1000,
-                connectionStrategy: {
-                    maxRetry: 3,
-                    initialDelay: 1000,
-                    maxDelay: 10 * 1000,
-                },
-            });
-            this._listenClientEvents();
+            if (this.client && this.session)
+                return;
+            yield this.createClient();
+            yield this.connect(userIdentity);
+        });
+    }
+    createClient() {
+        return __awaiter(this, void 0, void 0, function* () {
+            if (!this.client) {
+                const { certificateFile, clientCertificateManager, applicationUri, applicationName } = yield make_certificate_1.default;
+                this.client = node_opcua_1.OPCUAClient.create({
+                    securityMode: node_opcua_1.MessageSecurityMode.None,
+                    securityPolicy: node_opcua_1.SecurityPolicy.None,
+                    endpointMustExist: false,
+                    defaultSecureTokenLifetime: 30 * 1000,
+                    requestedSessionTimeout: 50 * 1000,
+                    keepSessionAlive: true,
+                    transportTimeout: 5 * 60 * 1000,
+                    connectionStrategy: {
+                        maxRetry: 3,
+                        initialDelay: 1000,
+                        // maxDelay: 10 * 1000,
+                    },
+                });
+                this._listenClientEvents();
+            }
+            return this.client;
         });
     }
     ////////////////////////////////////////////////////////////
@@ -61,7 +64,7 @@ class OPCUAService extends events_1.EventEmitter {
         return __awaiter(this, void 0, void 0, function* () {
             try {
                 const session = yield (client || this.client).createSession(this.userIdentity);
-                if (!client) {
+                if (!client) { // if no client is provided, set the session to the instance variable
                     this.session = session;
                     this._listenSessionEvent();
                 }
@@ -74,34 +77,43 @@ class OPCUAService extends events_1.EventEmitter {
     }
     _listenClientEvents() {
         this.client.on("backoff", (number, delay) => {
-            if (number === 1)
-                return this.client.disconnect();
-            console.log(`connection failed, retrying attempt ${number + 1}`);
+            // if (number === 1) return this.client.disconnect();
+            // console.log(`connection failed, retrying attempt ${number + 1}`)
         });
-        this.client.on("start_reconnection", () => console.log("Starting reconnection...." + this.endpointUrl));
-        this.client.on("connection_reestablished", () => console.log("CONNECTION RE-ESTABLISHED !! " + this.endpointUrl));
-        // monitoring des lifetimes
-        this.client.on("lifetime_75", (token) => {
-            if (this.verbose)
-                console.log("received lifetime_75 on " + this.endpointUrl);
+        // this.client.on("start_reconnection", () => console.log("Starting reconnection to" + this.endpointUrl));
+        this.client.on("after_reconnection", () => {
         });
-        this.client.on("security_token_renewed", () => {
-            if (this.verbose)
-                console.log(" security_token_renewed on " + this.endpointUrl);
-        });
-        this.client.on("timed_out_request", (request) => {
-            this.emit("timed_out_request", request);
+        this.client.on("connection_lost", () => {
+            this.reconnect();
         });
     }
     _listenSessionEvent() {
         this.session.on("session_closed", () => {
             // console.log(" Warning => Session closed");
+            this.reconnect();
         });
-        this.session.on("keepalive", () => {
-            console.log("session keepalive");
-        });
+        // this.session.on("keepalive", () => {
+        // 	// console.log("session keepalive");
+        // })
         this.session.on("keepalive_failure", () => {
-            this._restartConnection();
+            this.reconnect();
+        });
+    }
+    reconnect() {
+        return __awaiter(this, void 0, void 0, function* () {
+            try {
+                if (this.isReconnecting)
+                    return;
+                this.isReconnecting = true;
+                yield this.client.disconnect();
+                yield this.connect();
+                this.isReconnecting = false;
+            }
+            catch (error) {
+                console.log(`Reconnection failed to ${this.endpointUrl}`, error);
+                this.isReconnecting = false;
+                // OPCUAFactory.resetOPCUAInstance(this.endpointUrl); // reset the instance in the factory
+            }
         });
     }
     createSubscription() {

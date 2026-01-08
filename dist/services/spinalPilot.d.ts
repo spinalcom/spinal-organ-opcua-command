@@ -1,3 +1,4 @@
+import OPCUAService from "./OPCUAService";
 export declare class SpinalPilot {
     private static _instance;
     private constructor();
@@ -5,7 +6,7 @@ export declare class SpinalPilot {
     sendUpdateRequest(url: string, data: {
         nodeId: string;
         value: any;
-    }): Promise<{
+    }, opcuaService?: OPCUAService): Promise<{
         nodeId: string;
         value: any;
     }>;

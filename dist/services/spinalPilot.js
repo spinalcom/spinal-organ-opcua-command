@@ -11,7 +11,7 @@ var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, ge
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.SpinalPilot = void 0;
 const node_opcua_1 = require("node-opcua");
-const OPCUAService_1 = require("./OPCUAService");
+const OPCUAFactory_1 = require("./OPCUAFactory");
 const securityMode = node_opcua_1.MessageSecurityMode["None"];
 const securityPolicy = node_opcua_1.SecurityPolicy["None"];
 const userIdentity = { type: node_opcua_1.UserTokenType.Anonymous };
@@ -22,19 +22,19 @@ class SpinalPilot {
             this._instance = new SpinalPilot();
         return this._instance;
     }
-    sendUpdateRequest(url, data) {
+    sendUpdateRequest(url, data, opcuaService) {
         return __awaiter(this, void 0, void 0, function* () {
-            const opcuaService = new OPCUAService_1.default(url);
             let err;
             try {
-                yield opcuaService.initialize();
-                yield opcuaService.connect();
+                if (!opcuaService)
+                    opcuaService = OPCUAFactory_1.default.getOPCUAInstance(url);
                 yield opcuaService.writeNode(data.nodeId, data.value);
             }
             catch (error) {
                 err = error;
             }
-            yield opcuaService.disconnect();
+            // Disconnect after operation
+            // await opcuaService.disconnect();
             if (err)
                 throw err;
             return data;

@@ -28,31 +28,43 @@ export class OPCUAService extends EventEmitter {
     private userIdentity: UserIdentityInfo = { type: UserTokenType.Anonymous };
     public verbose: boolean = false;
     private endpointUrl: string = "";
+    private isReconnecting: boolean = false;
 
     public constructor(url: string) {
         super();
         this.endpointUrl = url;
     }
 
-    public async initialize() {
-        const { certificateFile, clientCertificateManager, applicationUri, applicationName } = await certificatProm;
+    public async checkAndRetablishConnection(): Promise<void> {
+        if (this.client && this.session) return;
 
-        this.client = OPCUAClient.create({
-            endpointMustExist: false,
-            securityMode,
-            securityPolicy,
-            defaultSecureTokenLifetime: 30 * 1000,
-            requestedSessionTimeout: 30 * 1000,
-            keepSessionAlive: true,
-            transportTimeout: 60 * 1000,
-            connectionStrategy: {
-                maxRetry: 3,
-                initialDelay: 1000,
-                maxDelay: 10 * 1000,
-            },
-        });
+        await this.createClient();
+        await this.connect(userIdentity);
+    }
 
-        this._listenClientEvents();
+    public async createClient() {
+        if (!this.client) {
+            const { certificateFile, clientCertificateManager, applicationUri, applicationName } = await certificatProm;
+
+            this.client = OPCUAClient.create({
+                securityMode: MessageSecurityMode.None,
+                securityPolicy: SecurityPolicy.None,
+                endpointMustExist: false,
+                defaultSecureTokenLifetime: 30 * 1000,
+                requestedSessionTimeout: 50 * 1000,
+                keepSessionAlive: true,
+                transportTimeout: 5 * 60 * 1000,
+                connectionStrategy: {
+                    maxRetry: 3,
+                    initialDelay: 1000,
+                    // maxDelay: 10 * 1000,
+                },
+            });
+
+            this._listenClientEvents();
+        }
+
+        return this.client;
     }
 
 
@@ -64,7 +76,7 @@ export class OPCUAService extends EventEmitter {
     private async _createSession(client?: OPCUAClient): Promise<ClientSession> {
         try {
             const session = await (client || this.client)!.createSession(this.userIdentity);
-            if (!client) {
+            if (!client) { // if no client is provided, set the session to the instance variable
                 this.session = session;
                 this._listenSessionEvent();
             }
@@ -77,46 +89,46 @@ export class OPCUAService extends EventEmitter {
 
     private _listenClientEvents(): void {
         this.client.on("backoff", (number, delay) => {
-            if (number === 1) return this.client.disconnect();
-            console.log(`connection failed, retrying attempt ${number + 1}`)
+            // if (number === 1) return this.client.disconnect();
+            // console.log(`connection failed, retrying attempt ${number + 1}`)
         });
 
-        this.client.on("start_reconnection", () => console.log("Starting reconnection...." + this.endpointUrl));
+        // this.client.on("start_reconnection", () => console.log("Starting reconnection to" + this.endpointUrl));
 
-        this.client.on("connection_reestablished", () => console.log("CONNECTION RE-ESTABLISHED !! " + this.endpointUrl));
-
-        // monitoring des lifetimes
-        this.client.on("lifetime_75", (token) => {
-            if (this.verbose) console.log("received lifetime_75 on " + this.endpointUrl);
+        this.client.on("after_reconnection", () => {
         });
 
-        this.client.on("security_token_renewed", () => {
-            if (this.verbose) console.log(" security_token_renewed on " + this.endpointUrl);
+        this.client.on("connection_lost", () => {
+            this.reconnect();
         });
 
-        this.client.on("timed_out_request", (request) => {
-            this.emit("timed_out_request", request);
-        });
     }
-
     private _listenSessionEvent(): void {
         this.session.on("session_closed", () => {
             // console.log(" Warning => Session closed");
+            this.reconnect();
         })
-        this.session.on("keepalive", () => {
-            console.log("session keepalive");
-        })
+        // this.session.on("keepalive", () => {
+        // 	// console.log("session keepalive");
+        // })
         this.session.on("keepalive_failure", () => {
-            this._restartConnection();
+            this.reconnect();
         })
     }
 
-    private _restartConnection = async () => {
+    private async reconnect() {
         try {
-            await this.client.disconnect()
-            await this.client.connect(this.endpointUrl)
+            if (this.isReconnecting) return;
+            this.isReconnecting = true;
+
+            await this.client.disconnect();
+            await this.connect();
+
+            this.isReconnecting = false;
         } catch (error) {
-            console.log("OpcUa: restartConnection", error)
+            console.log(`Reconnection failed to ${this.endpointUrl}`, error);
+            this.isReconnecting = false;
+            // OPCUAFactory.resetOPCUAInstance(this.endpointUrl); // reset the instance in the factory
         }
     }
 
