@@ -14,6 +14,7 @@ const node_opcua_1 = require("node-opcua");
 const events_1 = require("events");
 const make_certificate_1 = require("./make_certificate");
 const utils_1 = require("./utils");
+const crypto_1 = require("crypto");
 const securityMode = node_opcua_1.MessageSecurityMode["None"];
 const securityPolicy = node_opcua_1.SecurityPolicy["None"];
 const userIdentity = { type: node_opcua_1.UserTokenType.Anonymous };
@@ -24,7 +25,9 @@ class OPCUAService extends events_1.EventEmitter {
         this.verbose = false;
         this.endpointUrl = "";
         this.isReconnecting = false;
+        this._id = "";
         this.endpointUrl = url;
+        this._id = (0, crypto_1.randomUUID)();
     }
     checkAndRetablishConnection() {
         return __awaiter(this, void 0, void 0, function* () {
@@ -46,11 +49,11 @@ class OPCUAService extends events_1.EventEmitter {
                     requestedSessionTimeout: 50 * 1000,
                     keepSessionAlive: true,
                     transportTimeout: 5 * 60 * 1000,
-                    connectionStrategy: {
-                        maxRetry: 3,
-                        initialDelay: 1000,
-                        // maxDelay: 10 * 1000,
-                    },
+                    // connectionStrategy: {
+                    //     maxRetry: 3,
+                    //     initialDelay: 1000,
+                    //     // maxDelay: 10 * 1000,
+                    // },
                 });
                 this._listenClientEvents();
             }
@@ -77,13 +80,14 @@ class OPCUAService extends events_1.EventEmitter {
     }
     _listenClientEvents() {
         this.client.on("backoff", (number, delay) => {
-            // if (number === 1) return this.client.disconnect();
-            // console.log(`connection failed, retrying attempt ${number + 1}`)
+            console.log(`retring to connect to ${this.endpointUrl}`);
         });
         // this.client.on("start_reconnection", () => console.log("Starting reconnection to" + this.endpointUrl));
         this.client.on("after_reconnection", () => {
+            console.log(`Auto reconnection to ${this.endpointUrl} successed`);
         });
         this.client.on("connection_lost", () => {
+            console.log(` Connection lost to ${this.endpointUrl}`);
             this.reconnect();
         });
     }
@@ -108,6 +112,7 @@ class OPCUAService extends events_1.EventEmitter {
                 yield this.client.disconnect();
                 yield this.connect();
                 this.isReconnecting = false;
+                console.log(`Manual reconnection to ${this.endpointUrl} successed`);
             }
             catch (error) {
                 console.log(`Reconnection failed to ${this.endpointUrl}`, error);
@@ -160,16 +165,20 @@ class OPCUAService extends events_1.EventEmitter {
             yield this.client.disconnect();
         });
     }
-    writeNode(nodeId, value) {
+    writeNode(nodeId, value, realDataType) {
         return __awaiter(this, void 0, void 0, function* () {
             if (!this.session) {
                 yield this._createSession();
             }
             // const { dataType, arrayDimension, valueRank } = await this._getNodesDetails(node);
-            const PossibleDataType = yield this._getDataType(value);
+            let PossibleDataType = yield this._getDataType(value);
             try {
+                const realDataTypeIsValid = realDataType && !["null", "undefined"].includes(realDataType.toLowerCase());
+                if (realDataTypeIsValid)
+                    PossibleDataType.unshift(node_opcua_1.DataType[realDataType]); // add the real data type at first position if provided and valid
                 let statusCode;
                 let isGood = false; // check we found a data type
+                let dataTypeAccepted = null;
                 while (!isGood && PossibleDataType.length) {
                     const dataType = PossibleDataType.shift();
                     if (!dataType)
@@ -178,13 +187,15 @@ class OPCUAService extends events_1.EventEmitter {
                     if (dataType == node_opcua_1.DataType.Boolean)
                         tempValue = value == 0 ? false : true; // convert 1 and 0 to boolean
                     statusCode = yield this.session.writeSingleNode(nodeId.toString(), { dataType, value: tempValue });
-                    if (statusCode.isGoodish())
+                    if (statusCode.isGoodish()) {
                         isGood = true;
+                        dataTypeAccepted = dataType;
+                    }
                 }
                 console.log("statusCode ==>", statusCode);
                 if (!isGood)
                     throw new Error("Invalid value or data type for node");
-                return statusCode;
+                return { statusCode, dataType: dataTypeAccepted };
                 // const _value = this._parseValue(valueRank, arrayDimension, dataType, value);
                 // console.log("Value in writeNode() => ", _value);
                 // const writeValue = new WriteValue({

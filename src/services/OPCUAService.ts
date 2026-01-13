@@ -15,6 +15,7 @@ import {
 import { EventEmitter } from "events";
 import certificatProm from "./make_certificate";
 import { coerceFunc } from "./utils";
+import { randomUUID } from "crypto";
 
 
 const securityMode: MessageSecurityMode = MessageSecurityMode["None"] as any as MessageSecurityMode;
@@ -29,10 +30,12 @@ export class OPCUAService extends EventEmitter {
     public verbose: boolean = false;
     private endpointUrl: string = "";
     private isReconnecting: boolean = false;
+    public _id: string = "";
 
     public constructor(url: string) {
         super();
         this.endpointUrl = url;
+        this._id = randomUUID();
     }
 
     public async checkAndRetablishConnection(): Promise<void> {
@@ -54,11 +57,11 @@ export class OPCUAService extends EventEmitter {
                 requestedSessionTimeout: 50 * 1000,
                 keepSessionAlive: true,
                 transportTimeout: 5 * 60 * 1000,
-                connectionStrategy: {
-                    maxRetry: 3,
-                    initialDelay: 1000,
-                    // maxDelay: 10 * 1000,
-                },
+                // connectionStrategy: {
+                //     maxRetry: 3,
+                //     initialDelay: 1000,
+                //     // maxDelay: 10 * 1000,
+                // },
             });
 
             this._listenClientEvents();
@@ -89,16 +92,17 @@ export class OPCUAService extends EventEmitter {
 
     private _listenClientEvents(): void {
         this.client.on("backoff", (number, delay) => {
-            // if (number === 1) return this.client.disconnect();
-            // console.log(`connection failed, retrying attempt ${number + 1}`)
+            console.log(`retring to connect to ${this.endpointUrl}`);
         });
 
         // this.client.on("start_reconnection", () => console.log("Starting reconnection to" + this.endpointUrl));
 
         this.client.on("after_reconnection", () => {
+            console.log(`Auto reconnection to ${this.endpointUrl} successed`);
         });
 
         this.client.on("connection_lost", () => {
+            console.log(` Connection lost to ${this.endpointUrl}`);
             this.reconnect();
         });
 
@@ -125,6 +129,7 @@ export class OPCUAService extends EventEmitter {
             await this.connect();
 
             this.isReconnecting = false;
+            console.log(`Manual reconnection to ${this.endpointUrl} successed`);
         } catch (error) {
             console.log(`Reconnection failed to ${this.endpointUrl}`, error);
             this.isReconnecting = false;
@@ -174,19 +179,23 @@ export class OPCUAService extends EventEmitter {
         await this.client!.disconnect();
     }
 
-    public async writeNode(nodeId: string, value: any): Promise<any> {
+    public async writeNode(nodeId: string, value: any, realDataType?: string): Promise<any> {
         if (!this.session) {
             await this._createSession();
         }
 
         // const { dataType, arrayDimension, valueRank } = await this._getNodesDetails(node);
 
-        const PossibleDataType = await this._getDataType(value);
+        let PossibleDataType = await this._getDataType(value);
 
         try {
+            const realDataTypeIsValid = realDataType && !["null", "undefined"].includes(realDataType.toLowerCase());
+
+            if (realDataTypeIsValid) PossibleDataType.unshift(DataType[realDataType]); // add the real data type at first position if provided and valid
 
             let statusCode: StatusCode;
             let isGood: boolean = false; // check we found a data type
+            let dataTypeAccepted: DataType = null;
 
             while (!isGood && PossibleDataType.length) {
                 const dataType = PossibleDataType.shift();
@@ -196,14 +205,17 @@ export class OPCUAService extends EventEmitter {
                 if (dataType == DataType.Boolean) tempValue = value == 0 ? false : true; // convert 1 and 0 to boolean
                 statusCode = await (this.session as any).writeSingleNode(nodeId.toString(), { dataType, value: tempValue });
 
-                if (statusCode.isGoodish()) isGood = true;
+                if (statusCode.isGoodish()) {
+                    isGood = true;
+                    dataTypeAccepted = dataType;
+                }
 
             }
 
             console.log("statusCode ==>", statusCode);
 
             if (!isGood) throw new Error("Invalid value or data type for node");
-            return statusCode;
+            return { statusCode, dataType: dataTypeAccepted };
 
 
             // const _value = this._parseValue(valueRank, arrayDimension, dataType, value);

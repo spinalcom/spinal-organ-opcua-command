@@ -24,11 +24,13 @@ class SpinalPilot {
     }
     sendUpdateRequest(url, data, opcuaService) {
         return __awaiter(this, void 0, void 0, function* () {
-            let err;
+            let err, dataType, statusCode;
             try {
                 if (!opcuaService)
                     opcuaService = OPCUAFactory_1.default.getOPCUAInstance(url);
-                yield opcuaService.writeNode(data.nodeId, data.value);
+                const res = yield opcuaService.writeNode(data.nodeId, data.value, data.realDataType);
+                statusCode = res.statusCode;
+                dataType = res.dataType;
             }
             catch (error) {
                 err = error;
@@ -37,7 +39,7 @@ class SpinalPilot {
             // await opcuaService.disconnect();
             if (err)
                 throw err;
-            return data;
+            return Object.assign(Object.assign({}, data), { statusCode, dataType });
         });
     }
 }

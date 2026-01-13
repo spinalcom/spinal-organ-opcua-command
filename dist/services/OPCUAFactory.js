@@ -22,6 +22,7 @@ class OPCUAFactory {
     static prepareOPCUAInstance(url) {
         return __awaiter(this, void 0, void 0, function* () {
             const opcuaService = this.getOPCUAInstance(url);
+            console.log(`instance for ${url} preparing...`, opcuaService._id);
             yield opcuaService.checkAndRetablishConnection();
             return opcuaService;
         });

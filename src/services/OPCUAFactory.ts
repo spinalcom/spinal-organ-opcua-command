@@ -16,6 +16,8 @@ export class OPCUAFactory {
 
     static async prepareOPCUAInstance(url: string): Promise<OPCUAService> {
         const opcuaService = this.getOPCUAInstance(url);
+        console.log(`instance for ${url} preparing...`, opcuaService._id);
+
         await opcuaService.checkAndRetablishConnection();
         return opcuaService;
     }

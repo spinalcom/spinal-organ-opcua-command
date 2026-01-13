@@ -125,8 +125,8 @@ export class SpinalGraphUtils {
         const id = node.getId().get();
         const { attribute, element, serverInfo } = await this.getEndpointData(node);
 
-        const url = getServerUrl(serverInfo);
-        await OPCUAFactory.prepareOPCUAInstance(url);
+        // const url = getServerUrl(serverInfo);
+        // await OPCUAFactory.prepareOPCUAInstance(url);
 
         this._isInitialized[id] = { node, attribute, element, serverInfo };
 

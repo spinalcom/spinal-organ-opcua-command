@@ -64,11 +64,27 @@ export async function getBmsEndpointsNodes(spinalUtils: SpinalGraphUtils, groupD
 
 
 export function bindEndpoints(groupDaliEndpoints: TModels[], modeFonctionnementEndpoints: TModels[]) {
+
+    getEndpointsGatewayAndConnect([...groupDaliEndpoints, ...modeFonctionnementEndpoints]);
+
     const executeCallbackOnConstruct = true; // false does not work, it's why it's true
     new EndpointProcess(groupDaliEndpoints, (node) => _bindEndpointcallback(node, false), executeCallbackOnConstruct);
     new EndpointProcess(modeFonctionnementEndpoints, (node) => _bindEndpointcallback(node, true), executeCallbackOnConstruct);
 }
 
+function getEndpointsGatewayAndConnect(endpoints: TModels[]) {
+    const urls: Set<string> = new Set();
+    const promises = endpoints.map(model => SpinalGraphUtils.getInstance().getEndpointDataInMap(model.node));
+    return Promise.all(promises).then((endpointsData) => {
+        for (const data of endpointsData) {
+            const url = getServerUrl(data.serverInfo);
+            if (!urls.has(url)) {
+                urls.add(url);
+                OPCUAFactory.prepareOPCUAInstance(url);
+            }
+        }
+    });
+}
 
 export async function _bindEndpointcallback(node: SpinalNode, isModeFonctionnement: boolean = false) {
 
@@ -164,8 +180,14 @@ export async function _sendUpdateRequest(node: SpinalNode): Promise<IEndpointDat
 
     node.info?.idNetwork?.set(nodeId); // update idNetwork with the correct nodeId;
 
-    const res = await SpinalPilot.getInstance().sendUpdateRequest(url, { nodeId, value }, opcuaService); // send request to OPCUA Server
+    const res = await SpinalPilot.getInstance().sendUpdateRequest(url, { nodeId, value, realDataType: data.element?.dataType?.get() as any }, opcuaService); // send request to OPCUA Server
     data.element.currentValue.set(value); // change element value in graph
+
+    const { statusCode, dataType } = res;
+    const realDataType = DataType[dataType];
+
+    if (data.element.dataType) data.element.dataType.set(realDataType);
+    else data.element.add_attr({ dataType: realDataType });
 
     return data;
     // return { first: false, data };

@@ -14,7 +14,6 @@ const spinal_core_connectorjs_type_1 = require("spinal-core-connectorjs_type");
 const spinal_model_bmsnetwork_1 = require("spinal-model-bmsnetwork");
 const env_1 = require("./env");
 const utils_1 = require("./utils");
-const OPCUAFactory_1 = require("./OPCUAFactory");
 class SpinalGraphUtils {
     // public context: SpinalContext;
     constructor() {
@@ -102,8 +101,8 @@ class SpinalGraphUtils {
         return __awaiter(this, void 0, void 0, function* () {
             const id = node.getId().get();
             const { attribute, element, serverInfo } = yield this.getEndpointData(node);
-            const url = (0, utils_1.getServerUrl)(serverInfo);
-            yield OPCUAFactory_1.default.prepareOPCUAInstance(url);
+            // const url = getServerUrl(serverInfo);
+            // await OPCUAFactory.prepareOPCUAInstance(url);
             this._isInitialized[id] = { node, attribute, element, serverInfo };
             return this._isInitialized[id];
             // _self._isInitialized[id] = data;

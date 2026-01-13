@@ -65,9 +65,23 @@ function getBmsEndpointsNodes(spinalUtils, groupDaliNodes, modeFonctionnement) {
 //                             Bind Endpoints                          //
 /////////////////////////////////////////////////////////////////////////
 function bindEndpoints(groupDaliEndpoints, modeFonctionnementEndpoints) {
+    getEndpointsGatewayAndConnect([...groupDaliEndpoints, ...modeFonctionnementEndpoints]);
     const executeCallbackOnConstruct = true; // false does not work, it's why it's true
     new EndpointProcess_1.default(groupDaliEndpoints, (node) => _bindEndpointcallback(node, false), executeCallbackOnConstruct);
     new EndpointProcess_1.default(modeFonctionnementEndpoints, (node) => _bindEndpointcallback(node, true), executeCallbackOnConstruct);
+}
+function getEndpointsGatewayAndConnect(endpoints) {
+    const urls = new Set();
+    const promises = endpoints.map(model => SpinalGraphUtils_1.default.getInstance().getEndpointDataInMap(model.node));
+    return Promise.all(promises).then((endpointsData) => {
+        for (const data of endpointsData) {
+            const url = getServerUrl(data.serverInfo);
+            if (!urls.has(url)) {
+                urls.add(url);
+                OPCUAFactory_1.default.prepareOPCUAInstance(url);
+            }
+        }
+    });
 }
 function _bindEndpointcallback(node_1) {
     return __awaiter(this, arguments, void 0, function* (node, isModeFonctionnement = false) {
@@ -129,7 +143,7 @@ function addAEndpointsToMap(nodes) {
 // export async function _sendUpdateRequest(node: SpinalNode): Promise<{ first: boolean, data: IEndpointData }> {
 function _sendUpdateRequest(node) {
     return __awaiter(this, void 0, void 0, function* () {
-        var _a, _b, _c, _d, _e, _f;
+        var _a, _b, _c, _d, _e, _f, _g, _h;
         const graphUtils = SpinalGraphUtils_1.default.getInstance();
         const id = node.getId().get();
         let data = yield graphUtils.getEndpointDataInMap(node);
@@ -150,8 +164,14 @@ function _sendUpdateRequest(node) {
             nodeId = (_d = (_c = data.node.info) === null || _c === void 0 ? void 0 : _c.idNetwork) === null || _d === void 0 ? void 0 : _d.get();
         }
         (_f = (_e = node.info) === null || _e === void 0 ? void 0 : _e.idNetwork) === null || _f === void 0 ? void 0 : _f.set(nodeId); // update idNetwork with the correct nodeId;
-        const res = yield spinalPilot_1.default.getInstance().sendUpdateRequest(url, { nodeId, value }, opcuaService); // send request to OPCUA Server
+        const res = yield spinalPilot_1.default.getInstance().sendUpdateRequest(url, { nodeId, value, realDataType: (_h = (_g = data.element) === null || _g === void 0 ? void 0 : _g.dataType) === null || _h === void 0 ? void 0 : _h.get() }, opcuaService); // send request to OPCUA Server
         data.element.currentValue.set(value); // change element value in graph
+        const { statusCode, dataType } = res;
+        const realDataType = node_opcua_1.DataType[dataType];
+        if (data.element.dataType)
+            data.element.dataType.set(realDataType);
+        else
+            data.element.add_attr({ dataType: realDataType });
         return data;
         // return { first: false, data };
     });

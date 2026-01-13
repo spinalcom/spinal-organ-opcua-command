@@ -8,6 +8,7 @@ export declare class OPCUAService extends EventEmitter {
     verbose: boolean;
     private endpointUrl;
     private isReconnecting;
+    _id: string;
     constructor(url: string);
     checkAndRetablishConnection(): Promise<void>;
     createClient(): Promise<OPCUAClient>;
@@ -18,7 +19,7 @@ export declare class OPCUAService extends EventEmitter {
     createSubscription(): Promise<void>;
     connect(userIdentity?: UserIdentityInfo): Promise<void>;
     disconnect(): Promise<void>;
-    writeNode(nodeId: string, value: any): Promise<any>;
+    writeNode(nodeId: string, value: any, realDataType?: string): Promise<any>;
     private _getDataType;
     private _getNodesDetails;
     private detectOPCUAValueType;
