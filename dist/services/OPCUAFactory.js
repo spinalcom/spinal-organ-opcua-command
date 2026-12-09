@@ -1,17 +1,12 @@
 "use strict";
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
+var __importDefault = (this && this.__importDefault) || function (mod) {
+    return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.OPCUAFactory = void 0;
-const OPCUAService_1 = require("./OPCUAService");
+const OPCUAService_1 = __importDefault(require("./OPCUAService"));
 class OPCUAFactory {
+    static { this.services = {}; }
     static getOPCUAInstance(url) {
         if (this.services[url])
             return this.services[url];
@@ -19,13 +14,11 @@ class OPCUAFactory {
         this.services[url] = opcuaService;
         return opcuaService;
     }
-    static prepareOPCUAInstance(url) {
-        return __awaiter(this, void 0, void 0, function* () {
-            const opcuaService = this.getOPCUAInstance(url);
-            console.log(`instance for ${url} preparing...`, opcuaService._id);
-            yield opcuaService.checkAndRetablishConnection();
-            return opcuaService;
-        });
+    static async prepareOPCUAInstance(url) {
+        const opcuaService = this.getOPCUAInstance(url);
+        console.log(`instance for ${url} preparing...`, opcuaService._id);
+        await opcuaService.checkAndRetablishConnection();
+        return opcuaService;
     }
     static resetOPCUAInstance(url) {
         if (this.services[url]) {
@@ -34,6 +27,5 @@ class OPCUAFactory {
     }
 }
 exports.OPCUAFactory = OPCUAFactory;
-OPCUAFactory.services = {};
 exports.default = OPCUAFactory;
 //# sourceMappingURL=OPCUAFactory.js.map
