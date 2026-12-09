@@ -12,13 +12,19 @@
 	"keywords": [],
 	"author": "",
 	"license": "ISC",
+	"engines": {
+		"node": ">=24"
+	},
 	"dependencies": {
-		"dotenv": "^16.4.7",
-		"node-opcua": "^2.138.1"
+		"dotenv": "^18.0.10",
+		"env-paths": "^4.0.0",
+		"node-opcua": "^2.192.0",
+		"node-opcua-certificate-manager": "^2.190.0",
+		"node-opcua-client": "^2.192.0"
 	},
 	"devDependencies": {
-		"@types/node": "^22.10.1",
-		"typescript": "^5.9.2"
+		"@types/node": "^24.19.4",
+		"typescript": "^6.0.3"
 	},
 	"spinalDependencies": {
 		"spinal-core-connectorjs_type": "spinal-core-connectorjs_type",

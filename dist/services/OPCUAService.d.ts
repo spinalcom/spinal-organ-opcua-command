@@ -11,7 +11,7 @@ export declare class OPCUAService extends EventEmitter {
     _id: string;
     constructor(url: string);
     checkAndRetablishConnection(): Promise<void>;
-    createClient(): Promise<OPCUAClient>;
+    createClient(): Promise<OPCUAClient<import("node-opcua", { with: { "resolution-mode": "import" } }).OPCUAClientBaseEvents>>;
     private _createSession;
     private _listenClientEvents;
     private _listenSessionEvent;
